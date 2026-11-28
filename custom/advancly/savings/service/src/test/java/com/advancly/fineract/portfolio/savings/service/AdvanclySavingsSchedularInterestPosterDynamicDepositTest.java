@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -35,6 +36,7 @@ import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
@@ -64,6 +66,12 @@ class AdvanclySavingsSchedularInterestPosterDynamicDepositTest {
         MoneyHelperInitializer.initialize();
         this.writePlatformService = mock(SavingsAccountWritePlatformService.class);
         this.jdbcTemplate = mock(JdbcTemplate.class);
+        // The summary UPDATE now runs for every account; report one updated row per account.
+        when(this.jdbcTemplate.batchUpdate(anyString(), anyList())).thenAnswer(invocation -> {
+            final int[] updateCounts = new int[invocation.<List<?>>getArgument(1).size()];
+            Arrays.fill(updateCounts, 1);
+            return updateCounts;
+        });
         this.readPlatformService = mock(SavingsAccountReadPlatformService.class);
         this.securityContext = mock(PlatformSecurityContext.class);
         this.dynamicRateHistoryReadPlatformService = mock(DynamicDepositScheduledRateHistoryReadPlatformService.class);

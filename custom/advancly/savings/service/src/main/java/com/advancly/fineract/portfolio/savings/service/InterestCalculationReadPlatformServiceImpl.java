@@ -116,10 +116,11 @@ public class InterestCalculationReadPlatformServiceImpl implements InterestCalcu
             periods = account.calculateInterestUsing(mc, maturityDate, isInterestTransfer, isSavingsInterestPostingAtCurrentPeriodEnd,
                     financialYearBeginningMonth, null, backdatedTxnsAllowedTill, postReversals);
             asAtMaturitySummary = InterestCalculationSummaryData.from(account.getSummary());
-            // The closing balance excludes interest; Dynamic Deposit maturity is invested amount plus gross interest.
+            // The closing balance excludes interest, so maturity is principal plus the projected interest (as core
+            // FD/RD).
             maturityAmount = account instanceof DynamicDepositAccount dynamicDepositAccount
                     ? dynamicDepositAccount.grossMaturityAmountAfterProjection()
-                    : lastClosingBalanceOf(periods, account).getAmount();
+                    : lastClosingBalanceOf(periods, account).plus(totalInterestEarnedOf(account)).getAmount();
         }
 
         final List<PostingPeriodData> postingPeriods = new ArrayList<>();
@@ -177,6 +178,11 @@ public class InterestCalculationReadPlatformServiceImpl implements InterestCalcu
             closingBalance = period.closingBalance();
         }
         return closingBalance;
+    }
+
+    private Money totalInterestEarnedOf(final SavingsAccount account) {
+        final BigDecimal totalInterestEarned = account.getSummary().getTotalInterestEarned();
+        return totalInterestEarned == null ? Money.zero(account.getCurrency()) : Money.of(account.getCurrency(), totalInterestEarned);
     }
 
     private LocalDate maturityDateOf(final SavingsAccount account) {

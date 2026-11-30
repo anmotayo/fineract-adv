@@ -52,6 +52,7 @@ import org.apache.fineract.portfolio.account.domain.AccountTransferTransaction;
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.SavingsAccountTransactionType;
 import org.apache.fineract.portfolio.savings.domain.FixedDepositAccount;
+import org.apache.fineract.portfolio.savings.domain.RecurringDepositAccount;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountAssembler;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountRepositoryWrapper;
@@ -168,7 +169,7 @@ class InterestCalculationReadPlatformServiceImplTest {
         final PostingPeriod partialToday = postingPeriodWithInterest(today.withDayOfMonth(1), today.plusDays(10), new BigDecimal("2.00"),
                 new BigDecimal("1002.00"));
         final PostingPeriod fullPeriodProjectedToMaturity = postingPeriodWithInterest(today.withDayOfMonth(1), maturityDate,
-                new BigDecimal("32.00"), new BigDecimal("1032.00"));
+                new BigDecimal("32.00"), new BigDecimal("1000.00"));
         when(account.calculateInterestUsing(any(), eq(today.minusDays(1)), anyBoolean(), anyBoolean(), any(), any(), anyBoolean(),
                 anyBoolean())).thenReturn(List.of(partialToday));
         when(account.calculateInterestUsing(any(), eq(maturityDate), anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), anyBoolean()))
@@ -189,6 +190,25 @@ class InterestCalculationReadPlatformServiceImplTest {
         assertThat(result.postingPeriods().iterator().next().toDate()).isEqualTo(maturityDate);
         verify(account, org.mockito.Mockito.times(2)).calculateInterestUsing(any(), any(), anyBoolean(), anyBoolean(), any(), any(),
                 anyBoolean(), anyBoolean());
+    }
+
+    @Test
+    void recurringDepositMaturityAmountIsClosingBalancePlusProjectedInterest() {
+        final RecurringDepositAccount account = mock(RecurringDepositAccount.class);
+        commonStubs(account, DepositAccountType.RECURRING_DEPOSIT);
+        final LocalDate maturityDate = LocalDate.now().plusMonths(6);
+        when(account.maturityDate()).thenReturn(maturityDate);
+        when(this.savingsAccountRepositoryWrapper.findOneWithNotFoundDetection(ACCOUNT_ID)).thenReturn(account);
+        // The engine's closing balance carries the principal only; the interest is on the summary.
+        final PostingPeriod toMaturity = postingPeriodWithInterest(LocalDate.now().withDayOfMonth(1), maturityDate, new BigDecimal("32.00"),
+                new BigDecimal("1000.00"));
+        when(account.calculateInterestUsing(any(), eq(maturityDate), anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), anyBoolean()))
+                .thenReturn(List.of(toMaturity));
+        when(summaryOf(account).getTotalInterestEarned()).thenReturn(new BigDecimal("32.00"));
+
+        final InterestCalculationData result = this.service.calculate(ACCOUNT_ID, null, null);
+
+        assertThat(result.maturityAmount()).isEqualByComparingTo("1032.00");
     }
 
     @Test

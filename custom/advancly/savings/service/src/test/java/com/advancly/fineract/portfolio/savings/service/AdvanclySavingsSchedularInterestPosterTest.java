@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 
 import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import org.apache.fineract.infrastructure.jobs.exception.JobExecutionException;
@@ -79,6 +80,7 @@ class AdvanclySavingsSchedularInterestPosterTest {
 
     private static final String SAVINGS_UPDATE = "update m_savings_account set";
     private static final String TRANSACTION_INSERT = "INSERT INTO m_savings_account_transaction";
+    private static final String JOURNAL_ENTRY_INSERT = "INSERT INTO acc_gl_journal_entry";
 
     @Test
     void theAccountVersionReadWithTheAccountGuardsItsUpdate() throws Exception {
@@ -123,6 +125,57 @@ class AdvanclySavingsSchedularInterestPosterTest {
         final Fixture fixture = new Fixture(new int[] { 1 }, account(1L, 3)).withoutInsertedRowsFetched();
 
         assertThatThrownBy(fixture.poster::postInterest).isInstanceOf(JobExecutionException.class);
+    }
+
+    private static final int INTEREST_EARNED_PARAM = 2;
+    private static final int LAST_CALCULATION_DATE_PARAM = 11;
+    private static final int POSTED_TILL_DATE_PARAM = 12;
+
+    @Test
+    void theSummaryIsSavedEvenWhenNoInterestWasPosted() throws Exception {
+        final Fixture fixture = new Fixture(new int[] { 1 }, accountWithNothingToPost(5L, 7));
+
+        fixture.poster.postInterest();
+
+        final ArgumentCaptor<List<Object[]>> params = ArgumentCaptor.forClass(List.class);
+        verify(fixture.jdbcTemplate).batchUpdate(startsWith(SAVINGS_UPDATE), params.capture());
+        final Object[] row = params.getValue().get(0);
+        assertThat(row[INTEREST_EARNED_PARAM]).isEqualTo(new BigDecimal("94.52"));
+        assertThat(row[LAST_CALCULATION_DATE_PARAM]).isEqualTo(LocalDate.of(2026, 11, 28));
+        assertThat(row[POSTED_TILL_DATE_PARAM]).isEqualTo(LocalDate.of(2026, 11, 28));
+        verify(fixture.jdbcTemplate, never()).batchUpdate(startsWith(TRANSACTION_INSERT), anyList());
+        verify(fixture.jdbcTemplate, never()).batchUpdate(startsWith(JOURNAL_ENTRY_INSERT), anyList());
+    }
+
+    @Test
+    void thePostedTillDateIsTheSummarysOwnValueNotTheCalculationDate() throws Exception {
+        final SavingsAccountData account = account(1L, 3);
+        when(account.getSummary().getLastInterestCalculationDate()).thenReturn(LocalDate.of(2026, 11, 28));
+        when(account.getSummary().getInterestPostedTillDate()).thenReturn(LocalDate.of(2026, 11, 30));
+        final Fixture fixture = new Fixture(new int[] { 1 }, account);
+
+        fixture.poster.postInterest();
+
+        final ArgumentCaptor<List<Object[]>> params = ArgumentCaptor.forClass(List.class);
+        verify(fixture.jdbcTemplate).batchUpdate(startsWith(SAVINGS_UPDATE), params.capture());
+        assertThat(params.getValue().get(0)[POSTED_TILL_DATE_PARAM]).isEqualTo(LocalDate.of(2026, 11, 30));
+    }
+
+    private static SavingsAccountData accountWithNothingToPost(final Long id, final Integer version) {
+        final SavingsAccountData account = mock(SavingsAccountData.class);
+        when(account.getId()).thenReturn(id);
+        when(account.getVersion()).thenReturn(version);
+        when(account.getDepositTypeId()).thenReturn(DepositAccountType.SAVINGS_DEPOSIT.getValue());
+        when(account.getCurrency()).thenReturn(new CurrencyData("USD", 2, 1));
+        final SavingsAccountSummaryData summary = mock(SavingsAccountSummaryData.class);
+        when(summary.getTotalInterestEarned()).thenReturn(new BigDecimal("94.52"));
+        when(summary.getLastInterestCalculationDate()).thenReturn(LocalDate.of(2026, 11, 28));
+        when(account.getSummary()).thenReturn(summary);
+        final SavingsAccountTransactionData existing = mock(SavingsAccountTransactionData.class);
+        when(existing.getId()).thenReturn(99L);
+        when(existing.getRefNo()).thenReturn("existing-" + id);
+        when(account.getSavingsAccountTransactionData()).thenReturn(List.of(existing));
+        return account;
     }
 
     private static SavingsAccountData account(final Long id, final Integer version) {

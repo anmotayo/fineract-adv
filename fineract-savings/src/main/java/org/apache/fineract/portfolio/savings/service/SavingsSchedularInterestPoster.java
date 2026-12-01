@@ -309,11 +309,6 @@ public class SavingsSchedularInterestPoster {
             perAccountUpdateParams.add(updateParams);
         }
 
-        boolean anyNewTransactions = perAccountRefNos.stream().anyMatch(list -> !list.isEmpty());
-        if (!anyNewTransactions) {
-            return;
-        }
-
         int[] updateCounts = this.jdbcTemplate.batchUpdate(queryForSavingsUpdate, paramsForSavingsSummary);
 
         List<String> allTransRefNo = new ArrayList<>();

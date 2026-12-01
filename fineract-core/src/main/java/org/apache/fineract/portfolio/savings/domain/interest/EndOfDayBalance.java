@@ -38,6 +38,22 @@ public class EndOfDayBalance {
         return new EndOfDayBalance(date, openingBalance, endOfDayBalance, numberOfDays);
     }
 
+    /**
+     * End of day balance after a withdrawal/charge on a NO_COMPOUNDING_SIMPLE_INTEREST account.
+     *
+     * Posted interest is excluded from the balance series and never added back (no compounding), so spending posted
+     * interest would push the series below the real balance. Interest is earned on principal only: withdrawals consume
+     * principal first and the result is floored at min(0, ledger balance), i.e. it only goes negative while the real
+     * ledger balance is negative.
+     */
+    public static Money balanceAfterDebitWithoutCompounding(final Money openingBalance, final Money debitAmount,
+            final BigDecimal ledgerBalance) {
+        final Money afterDebit = openingBalance.minus(debitAmount);
+        final Money ledger = Money.of(openingBalance.getCurrency(), ledgerBalance);
+        final Money floor = ledger.isLessThanZero() ? ledger : Money.zero(openingBalance.getCurrency());
+        return afterDebit.isLessThan(floor) ? floor : afterDebit;
+    }
+
     public EndOfDayBalance(final LocalDate date, final Money openingBalance, final Money endOfDayBalance, final int numberOfDays) {
         this.date = date;
         this.openingBalance = openingBalance;

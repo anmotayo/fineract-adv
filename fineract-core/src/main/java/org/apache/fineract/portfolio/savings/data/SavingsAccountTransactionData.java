@@ -451,7 +451,8 @@ public class SavingsAccountTransactionData implements Serializable {
         this.balanceNumberOfDays = balanceNumberOfDays;
     }
 
-    public EndOfDayBalance toEndOfDayBalance(final Money openingBalance, final boolean shouldNotAffectInterestPosting) {
+    public EndOfDayBalance toEndOfDayBalance(final Money openingBalance, final boolean shouldNotAffectInterestPosting,
+            final boolean noCompounding) {
         final MonetaryCurrency currency = openingBalance.getCurrency();
         Money endOfDayBalance = openingBalance.copy();
         if (!shouldNotAffectInterestPosting) {
@@ -459,7 +460,10 @@ public class SavingsAccountTransactionData implements Serializable {
                 endOfDayBalance = openingBalance.plus(getAmount());
             } else if (isWithdrawal() || isChargeTransactionAndNotReversed()) {
 
-                if (openingBalance.isGreaterThanZero()) {
+                if (noCompounding) {
+                    endOfDayBalance = EndOfDayBalance.balanceAfterDebitWithoutCompounding(openingBalance, Money.of(currency, getAmount()),
+                            this.runningBalance);
+                } else if (openingBalance.isGreaterThanZero()) {
                     endOfDayBalance = openingBalance.minus(getAmount());
                 } else {
                     endOfDayBalance = Money.of(currency, this.runningBalance);
@@ -487,7 +491,7 @@ public class SavingsAccountTransactionData implements Serializable {
     }
 
     public EndOfDayBalance toEndOfDayBalanceBoundedBy(final Money openingBalance, final LocalDateInterval boundedBy,
-            final boolean isAllowOverdraft, final boolean shouldNotAffectInterestPosting) {
+            final boolean isAllowOverdraft, final boolean shouldNotAffectInterestPosting, final boolean noCompounding) {
 
         final MonetaryCurrency currency = openingBalance.getCurrency();
         Money endOfDayBalance = openingBalance.copy();
@@ -506,7 +510,10 @@ public class SavingsAccountTransactionData implements Serializable {
                 if (isDeposit() || isDividendPayoutAndNotReversed()) {
                     endOfDayBalance = endOfDayBalance.plus(getAmount());
                 } else if (isWithdrawal() || isChargeTransactionAndNotReversed()) {
-                    if (endOfDayBalance.isGreaterThanZero() || isAllowOverdraft) {
+                    if (noCompounding) {
+                        endOfDayBalance = EndOfDayBalance.balanceAfterDebitWithoutCompounding(endOfDayBalance,
+                                Money.of(currency, getAmount()), this.runningBalance);
+                    } else if (endOfDayBalance.isGreaterThanZero() || isAllowOverdraft) {
                         endOfDayBalance = endOfDayBalance.minus(getAmount());
                     } else {
                         endOfDayBalance = Money.of(currency, this.runningBalance);

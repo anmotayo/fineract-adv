@@ -103,6 +103,7 @@ public final class PostingPeriod {
             int financialYearBeginningMonth) {
 
         final List<EndOfDayBalance> accountEndOfDayBalances = new ArrayList<>();
+        final boolean noCompounding = interestCompoundingPeriodType.isNoCompounding();
         boolean interestTransfered = false;
         Money openingDayBalance = periodStartingBalance;
         Money closeOfDayBalance = openingDayBalance;
@@ -122,14 +123,15 @@ public final class PostingPeriod {
             if (transaction.fallsWithin(periodInterval)) {
                 // the balance of the transaction falls entirely within this
                 // period so no need to do any cropping/bounding
-                final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalance(openingDayBalance, shouldNotAffectInterestPosting);
+                final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalance(openingDayBalance, shouldNotAffectInterestPosting,
+                        noCompounding);
                 accountEndOfDayBalances.add(endOfDayBalance);
 
                 openingDayBalance = endOfDayBalance.closingBalance();
 
             } else if (transaction.spansAnyPortionOf(periodInterval)) {
                 final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalanceBoundedBy(openingDayBalance, periodInterval,
-                        shouldNotAffectInterestPosting);
+                        shouldNotAffectInterestPosting, noCompounding);
                 accountEndOfDayBalances.add(endOfDayBalance);
 
                 closeOfDayBalance = endOfDayBalance.closingBalance();
@@ -210,6 +212,7 @@ public final class PostingPeriod {
             int financialYearBeginningMonth, final boolean isAllowOverdraft, final boolean fillLeadingGap) {
 
         final List<EndOfDayBalance> accountEndOfDayBalances = new ArrayList<>();
+        final boolean noCompounding = interestCompoundingPeriodType.isNoCompounding();
         boolean interestTransfered = false;
         Money openingDayBalance = periodStartingBalance;
         Money closeOfDayBalance = openingDayBalance;
@@ -229,14 +232,15 @@ public final class PostingPeriod {
             if (transaction.fallsWithin(periodInterval)) {
                 // the balance of the transaction falls entirely within this
                 // period so no need to do any cropping/bounding
-                final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalance(openingDayBalance, shouldNotAffectInterestPosting);
+                final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalance(openingDayBalance, shouldNotAffectInterestPosting,
+                        noCompounding);
                 accountEndOfDayBalances.add(endOfDayBalance);
 
                 openingDayBalance = endOfDayBalance.closingBalance();
 
             } else if (transaction.spansAnyPortionOf(periodInterval)) {
                 final EndOfDayBalance endOfDayBalance = transaction.toEndOfDayBalanceBoundedBy(openingDayBalance, periodInterval,
-                        isAllowOverdraft, shouldNotAffectInterestPosting);
+                        isAllowOverdraft, shouldNotAffectInterestPosting, noCompounding);
                 accountEndOfDayBalances.add(endOfDayBalance);
 
                 closeOfDayBalance = endOfDayBalance.closingBalance();

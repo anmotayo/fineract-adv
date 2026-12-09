@@ -29,6 +29,7 @@ import static org.apache.fineract.portfolio.account.AccountDetailConstants.toAcc
 import static org.apache.fineract.portfolio.account.api.AccountTransfersApiConstants.transferAmountParamName;
 import static org.apache.fineract.portfolio.account.api.AccountTransfersApiConstants.transferDateParamName;
 
+import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountAssembler;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountLockRepository;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountTransactionRepository;
@@ -37,6 +38,7 @@ import com.advancly.fineract.portfolio.savings.domain.DynamicDepositAccount;
 import com.advancly.fineract.portfolio.savings.service.AdvanclyInterestChargeApplicationService;
 import com.advancly.fineract.portfolio.savings.service.AdvanclySavingsAccountDomainService;
 import com.advancly.fineract.portfolio.savings.service.DynamicDepositRateHistoryService;
+import com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService;
 import com.advancly.fineract.portfolio.savings.service.SavingsTransactionRules;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -113,12 +115,14 @@ public class AdvanclyAccountTransfersWritePlatformService implements AccountTran
     private final AdvanclyInterestChargeApplicationService interestChargeApplicationService;
     private final DynamicDepositRateHistoryService dynamicDepositRateHistoryService;
     private final AdvanclySavingsAccountLockRepository savingsAccountLockRepository;
+    private final SavingsTransactionDetailsService savingsTransactionDetailsService;
 
     /** Returns the {@code m_account_transfer_details} id, not the transfer leg id. */
     @Transactional
     @Override
     public CommandProcessingResult create(final JsonCommand command) {
         this.accountTransfersDataValidator.validate(command);
+        final SavingsTransactionDetailsData transactionDetails = savingsTransactionDetailsService.extract(command);
 
         final LocalDate transactionDate = command.localDateValueOfParameterNamed(transferDateParamName);
         final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed(transferAmountParamName);
@@ -169,6 +173,7 @@ public class AdvanclyAccountTransfersWritePlatformService implements AccountTran
             final AccountTransferDetails accountTransferDetails = this.accountTransferAssembler.assembleSavingsToSavingsTransfer(command,
                     fromSavingsAccount, toSavingsAccount, withdrawal, deposit);
             this.accountTransferDetailRepository.saveAndFlush(accountTransferDetails);
+            savingsTransactionDetailsService.saveForTransfer(accountTransferDetails.getId(), transactionDetails);
 
             return new CommandProcessingResultBuilder().withEntityId(accountTransferDetails.getId()).withSavingsId(fromSavingsAccountId)
                     .build();
@@ -196,6 +201,7 @@ public class AdvanclyAccountTransfersWritePlatformService implements AccountTran
             final AccountTransferDetails accountTransferDetails = this.accountTransferAssembler.assembleSavingsToLoanTransfer(command,
                     fromSavingsAccount, toLoanAccount, withdrawal, loanRepaymentTransaction);
             this.accountTransferDetailRepository.saveAndFlush(accountTransferDetails);
+            savingsTransactionDetailsService.saveForTransfer(accountTransferDetails.getId(), transactionDetails);
 
             return new CommandProcessingResultBuilder().withEntityId(accountTransferDetails.getId()).withSavingsId(fromSavingsAccountId)
                     .build();
@@ -221,6 +227,7 @@ public class AdvanclyAccountTransfersWritePlatformService implements AccountTran
             final AccountTransferDetails accountTransferDetails = this.accountTransferAssembler.assembleLoanToSavingsTransfer(command,
                     fromLoanAccount, toSavingsAccount, deposit, loanRefundTransaction);
             this.accountTransferDetailRepository.saveAndFlush(accountTransferDetails);
+            savingsTransactionDetailsService.saveForTransfer(accountTransferDetails.getId(), transactionDetails);
 
             return new CommandProcessingResultBuilder().withEntityId(accountTransferDetails.getId()).withLoanId(fromLoanAccountId).build();
         }

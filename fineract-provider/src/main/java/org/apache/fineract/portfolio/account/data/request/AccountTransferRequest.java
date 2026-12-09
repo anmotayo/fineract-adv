@@ -20,6 +20,7 @@ package org.apache.fineract.portfolio.account.data.request;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Map;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -47,4 +48,6 @@ public class AccountTransferRequest implements Serializable {
     private String earlyWithdrawalChargePercentage;
     private String selectedFromDate;
     private String selectedToDate;
+    // Advancly: kept as a map so every key reaches SavingsTransactionDetailsDataValidator, which rejects unknown ones.
+    private Map<String, Object> transactionDetails;
 }

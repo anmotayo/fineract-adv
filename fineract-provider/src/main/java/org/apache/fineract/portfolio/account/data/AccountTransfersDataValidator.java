@@ -53,7 +53,9 @@ public class AccountTransfersDataValidator {
             AccountDetailConstants.toClientIdParamName, AccountDetailConstants.toAccountTypeParamName,
             AccountDetailConstants.toAccountIdParamName, AccountTransfersApiConstants.transferDateParamName,
             AccountTransfersApiConstants.transferAmountParamName, AccountTransfersApiConstants.transferDescriptionParamName,
-            "applyEarlyWithdrawalCharge", "earlyWithdrawalChargePercentage", "selectedFromDate", "selectedToDate"));
+            "applyEarlyWithdrawalCharge", "earlyWithdrawalChargePercentage", "selectedFromDate", "selectedToDate",
+            // Advancly: read by SavingsTransactionDetailsDataValidator.
+            "transactionDetails"));
 
     @Autowired
     public AccountTransfersDataValidator(final FromJsonHelper fromApiJsonHelper,

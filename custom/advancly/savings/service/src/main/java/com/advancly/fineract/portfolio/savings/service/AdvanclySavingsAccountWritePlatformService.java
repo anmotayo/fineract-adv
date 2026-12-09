@@ -21,6 +21,7 @@ package com.advancly.fineract.portfolio.savings.service;
 import static com.advancly.fineract.portfolio.savings.AdvanclyInterestChargeApiConstants.EARLY_WITHDRAWAL_CHARGE_PERCENTAGE;
 
 import com.advancly.fineract.portfolio.savings.data.BulkTransactionDataValidator;
+import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountAssembler;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountTransactionRepository;
 import com.advancly.fineract.portfolio.savings.domain.AssembledSavingsAccount;
@@ -95,6 +96,7 @@ public class AdvanclySavingsAccountWritePlatformService implements SavingsAccoun
     private final AdvanclyInterestChargeApplicationService interestChargeApplicationService;
     private final ProductToGLAccountMappingRepository productToGLAccountMappingRepository;
     private final ConfigurationDomainService configurationDomainService;
+    private final SavingsTransactionDetailsService savingsTransactionDetailsService;
 
     @Autowired
     public AdvanclySavingsAccountWritePlatformService(final PlatformSecurityContext context,
@@ -108,7 +110,8 @@ public class AdvanclySavingsAccountWritePlatformService implements SavingsAccoun
             final PaymentTypeRepositoryWrapper paymentTypeRepositoryWrapper, final PaymentDetailRepository paymentDetailRepository,
             final AdvanclyInterestChargeApplicationService interestChargeApplicationService,
             final ProductToGLAccountMappingRepository productToGLAccountMappingRepository,
-            final ConfigurationDomainService configurationDomainService) {
+            final ConfigurationDomainService configurationDomainService,
+            final SavingsTransactionDetailsService savingsTransactionDetailsService) {
         this.context = context;
         this.savingsAccountTransactionDataValidator = savingsAccountTransactionDataValidator;
         this.assembler = assembler;
@@ -125,6 +128,7 @@ public class AdvanclySavingsAccountWritePlatformService implements SavingsAccoun
         this.interestChargeApplicationService = interestChargeApplicationService;
         this.productToGLAccountMappingRepository = productToGLAccountMappingRepository;
         this.configurationDomainService = configurationDomainService;
+        this.savingsTransactionDetailsService = savingsTransactionDetailsService;
     }
 
     // Lazy setter injection breaks a bean cycle: the closure services reach back to this bean to post interest.
@@ -138,6 +142,13 @@ public class AdvanclySavingsAccountWritePlatformService implements SavingsAccoun
     @Transactional
     @Override
     public CommandProcessingResult deposit(final Long savingsId, final JsonCommand command) {
+        final SavingsTransactionDetailsData details = savingsTransactionDetailsService.extract(command);
+        final CommandProcessingResult result = postDeposit(savingsId, command);
+        savingsTransactionDetailsService.saveForTransaction(result.getResourceId(), details);
+        return result;
+    }
+
+    private CommandProcessingResult postDeposit(final Long savingsId, final JsonCommand command) {
         context.authenticatedUser();
         savingsAccountTransactionDataValidator.validate(command);
 
@@ -181,6 +192,13 @@ public class AdvanclySavingsAccountWritePlatformService implements SavingsAccoun
     @Transactional
     @Override
     public CommandProcessingResult withdrawal(final Long savingsId, final JsonCommand command) {
+        final SavingsTransactionDetailsData details = savingsTransactionDetailsService.extract(command);
+        final CommandProcessingResult result = postWithdrawal(savingsId, command);
+        savingsTransactionDetailsService.saveForTransaction(result.getResourceId(), details);
+        return result;
+    }
+
+    private CommandProcessingResult postWithdrawal(final Long savingsId, final JsonCommand command) {
         context.authenticatedUser();
         savingsAccountTransactionDataValidator.validate(command);
 

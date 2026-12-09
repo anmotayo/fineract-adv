@@ -54,7 +54,9 @@ public class SavingsAccountConstant extends SavingsApiConstants {
             // Advancly params, allow-listed here because the custom module can't extend this core validator.
             "earlyWithdrawalChargePercentage", "selectedFromDate", "selectedToDate", "applyEarlyWithdrawalCharge",
             // Forwarded by the Advancly bulk-transaction endpoint (see delegateBulkTransactionToCore).
-            "type"));
+            "type",
+            // Advancly: read by SavingsTransactionDetailsDataValidator.
+            "transactionDetails"));
 
     protected static final Set<String> SAVINGS_ACCOUNT_TRANSACTION_RESPONSE_DATA_PARAMETERS = new HashSet<>(
             Arrays.asList(idParamName, accountNoParamName));

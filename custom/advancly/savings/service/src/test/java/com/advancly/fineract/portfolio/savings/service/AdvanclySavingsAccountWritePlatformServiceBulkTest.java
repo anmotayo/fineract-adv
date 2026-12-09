@@ -106,7 +106,8 @@ class AdvanclySavingsAccountWritePlatformServiceBulkTest {
         service = new AdvanclySavingsAccountWritePlatformService(context, savingsAccountTransactionDataValidator, assembler, domainService,
                 advanclyTransactionRepository, paymentDetailWritePlatformService, noteRepository, gsimRepository, delegate, bulkValidator,
                 fromJsonHelper, paymentTypeRepositoryWrapper, paymentDetailRepository, interestChargeApplicationService,
-                productToGLAccountMappingRepository, configurationDomainService);
+                productToGLAccountMappingRepository, configurationDomainService,
+                org.mockito.Mockito.mock(com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService.class));
     }
 
     @Test

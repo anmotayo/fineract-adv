@@ -34,8 +34,9 @@
             <column name="PartnerCode" type="VARCHAR(15)"/>
             <column name="SecondaryBeneficiaryAccountName" type="VARCHAR(150)"/>
             <column name="SecondaryBeneficiaryAccountNumber" type="VARCHAR(20)"/>
-            <column name="TransferCategory" type="VARCHAR(30)"/>
+            <column name="TransferCategory" type="VARCHAR(150)"/>
             <column name="ApprovalReference" type="VARCHAR(50)"/>
+            <column name="DocumentPath" type="VARCHAR(500)"/>
             <column name="created_at" type="DATETIME"/>
             <column name="updated_at" type="DATETIME"/>
         </createTable>

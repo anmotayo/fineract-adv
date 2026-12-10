@@ -124,9 +124,9 @@ public final class DynamicDepositInvestedAmountCalculator {
                         final BigDecimal interestToSweep = this.interestAvailable.subtract(chargeAfter).max(BigDecimal.ZERO);
                         final BigDecimal fromInterest = amount.min(interestToSweep);
                         this.interestAvailable = this.interestAvailable.subtract(fromInterest);
-                        this.principal = this.principal.subtract(amount.subtract(fromInterest));
+                        this.principal = this.principal.subtract(amount.subtract(fromInterest)).max(BigDecimal.ZERO);
                     } else {
-                        this.principal = this.principal.subtract(amount);
+                        this.principal = this.principal.subtract(amount).max(BigDecimal.ZERO);
                     }
                 }
             }

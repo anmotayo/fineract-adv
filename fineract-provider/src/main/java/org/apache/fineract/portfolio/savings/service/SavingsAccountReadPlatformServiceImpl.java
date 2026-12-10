@@ -1177,10 +1177,10 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     + "tr.is_reversal as isReversal, tr.original_transaction_id as originalTransactionId, tr.is_lien_transaction as lienTransaction, "
                     + "fromtran.id as fromTransferId, fromtran.is_reversed as fromTransferReversed, "
                     + "fromtran.transaction_date as fromTransferDate, fromtran.amount as fromTransferAmount, "
-                    + "fromtran.description as fromTransferDescription, "
+                    + "fromtran.description as fromTransferDescription, fromtd.transfer_type as fromTransferType, "
                     + "totran.id as toTransferId, totran.is_reversed as toTransferReversed, "
                     + "totran.transaction_date as toTransferDate, totran.amount as toTransferAmount, "
-                    + "totran.description as toTransferDescription, sa.id as savingsId, sa.account_no as accountNo, "
+                    + "totran.description as toTransferDescription, totd.transfer_type as toTransferType, sa.id as savingsId, sa.account_no as accountNo, "
                     + "pd.payment_type_id as paymentType,pd.account_number as accountNumber,pd.check_number as checkNumber, "
                     + "pd.receipt_number as receiptNumber, pd.bank_number as bankNumber,pd.routing_code as routingCode, "
                     + "sa.currency_code as currencyCode, sa.currency_digits as currencyDigits, sa.currency_multiplesof as inMultiplesOf, "
@@ -1196,6 +1196,8 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     + "join m_currency curr on curr.code = sa.currency_code "
                     + "left join m_account_transfer_transaction fromtran on fromtran.from_savings_transaction_id = tr.id "
                     + "left join m_account_transfer_transaction totran on totran.to_savings_transaction_id = tr.id "
+                    + "left join m_account_transfer_details fromtd on fromtd.id = fromtran.account_transfer_details_id "
+                    + "left join m_account_transfer_details totd on totd.id = totran.account_transfer_details_id "
                     + "left join m_payment_detail pd on tr.payment_detail_id = pd.id "
                     + "left join m_payment_type pt on pd.payment_type_id = pt.id left join m_appuser au on au.id= tr." + CREATED_BY_DB_FIELD
                     + " left join m_note nt ON nt.savings_account_transaction_id=tr.id "
@@ -1272,16 +1274,20 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                 final boolean fromTransferReversed = rs.getBoolean("fromTransferReversed");
                 final String fromTransferDescription = rs.getString("fromTransferDescription");
 
+                final Integer fromTransferType = JdbcSupport.getInteger(rs, "fromTransferType");
+
                 transfer = AccountTransferData.transferBasicDetails(fromTransferId, currency, fromTransferAmount, fromTransferDate,
-                        fromTransferDescription, fromTransferReversed);
+                        fromTransferDescription, fromTransferReversed, fromTransferType);
             } else if (toTransferId != null) {
                 final LocalDate toTransferDate = JdbcSupport.getLocalDate(rs, "toTransferDate");
                 final BigDecimal toTransferAmount = JdbcSupport.getBigDecimalDefaultToZeroIfNull(rs, "toTransferAmount");
                 final boolean toTransferReversed = rs.getBoolean("toTransferReversed");
                 final String toTransferDescription = rs.getString("toTransferDescription");
 
+                final Integer toTransferType = JdbcSupport.getInteger(rs, "toTransferType");
+
                 transfer = AccountTransferData.transferBasicDetails(toTransferId, currency, toTransferAmount, toTransferDate,
-                        toTransferDescription, toTransferReversed);
+                        toTransferDescription, toTransferReversed, toTransferType);
             }
             final String submittedByUsername = rs.getString("submittedByUsername");
             final String note = rs.getString("transactionNote");

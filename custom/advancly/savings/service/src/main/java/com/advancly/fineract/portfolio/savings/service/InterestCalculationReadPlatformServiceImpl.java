@@ -41,6 +41,7 @@ import org.apache.fineract.organisation.monetary.domain.Money;
 import org.apache.fineract.organisation.monetary.domain.MoneyHelper;
 import org.apache.fineract.portfolio.account.domain.AccountTransferRepository;
 import org.apache.fineract.portfolio.account.domain.AccountTransferTransaction;
+import org.apache.fineract.portfolio.account.domain.AccountTransferType;
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.domain.FixedDepositAccount;
 import org.apache.fineract.portfolio.savings.domain.RecurringDepositAccount;
@@ -140,7 +141,8 @@ public class InterestCalculationReadPlatformServiceImpl implements InterestCalcu
                     transaction.getAmount(account.getCurrency()).getAmount(), transaction.getRunningBalance(), transaction.isReversed(),
                     transaction.getId() == null, transaction.getCreatedDate().orElse(null), account.getCurrency().toData(),
                     transfer == null || transfer.accountTransferDetails() == null ? null : transfer.accountTransferDetails().getId(),
-                    transfer == null ? null : transfer.getId()));
+                    transfer == null ? null : transfer.getId(), transferTypeOf(transfer),
+                    transfer == null ? null : transfer.getDescription()));
         }
 
         return new InterestCalculationData(account.getId(), account.getAccountNumber(),
@@ -148,6 +150,14 @@ public class InterestCalculationReadPlatformServiceImpl implements InterestCalcu
                 account.productId(), SavingsEnumerations.status(account.getStatus()), account.getCurrency().toData(), maturityDate,
                 account.getNominalAnnualInterestRate(), maturityAmount, asAtTodaySummary, asAtMaturitySummary, transactions, postingPeriods,
                 topUpAmount, withdrawalAmount, simulatedRate);
+    }
+
+    private static Integer transferTypeOf(final AccountTransferTransaction transfer) {
+        if (transfer == null || transfer.accountTransferDetails() == null) {
+            return null;
+        }
+        final AccountTransferType type = transfer.accountTransferDetails().transferType();
+        return type == null ? null : type.getValue();
     }
 
     private Map<Long, AccountTransferTransaction> transfersBySavingsTransactionId(final SavingsAccount account) {

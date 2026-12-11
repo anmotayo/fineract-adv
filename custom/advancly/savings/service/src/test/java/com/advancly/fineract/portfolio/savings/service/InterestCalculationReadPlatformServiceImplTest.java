@@ -246,8 +246,10 @@ class InterestCalculationReadPlatformServiceImplTest {
 
         final AccountTransferDetails details = mock(AccountTransferDetails.class);
         when(details.getId()).thenReturn(900L);
+        when(details.transferType()).thenReturn(org.apache.fineract.portfolio.account.domain.AccountTransferType.INTEREST_TRANSFER);
         final AccountTransferTransaction transfer = mock(AccountTransferTransaction.class);
         when(transfer.getId()).thenReturn(910L);
+        when(transfer.getDescription()).thenReturn("transfer interest to savings");
         when(transfer.accountTransferDetails()).thenReturn(details);
         when(transfer.getToSavingsTransaction()).thenReturn(transferLeg);
         when(this.accountTransferRepository.findBySavingsTransactionIds(List.of(77L, 78L))).thenReturn(List.of(transfer));
@@ -257,8 +259,12 @@ class InterestCalculationReadPlatformServiceImplTest {
         final List<InterestCalculationTransactionData> rows = List.copyOf(result.transactions());
         assertThat(rows.get(0).accountTransferId()).isEqualTo(900L);
         assertThat(rows.get(0).accountTransferTransactionId()).isEqualTo(910L);
+        assertThat(rows.get(0).accountTransferType()).isEqualTo(4);
+        assertThat(rows.get(0).accountTransferDescription()).isEqualTo("transfer interest to savings");
         assertThat(rows.get(1).accountTransferId()).isNull();
         assertThat(rows.get(1).accountTransferTransactionId()).isNull();
+        assertThat(rows.get(1).accountTransferType()).isNull();
+        assertThat(rows.get(1).accountTransferDescription()).isNull();
     }
 
     @Test

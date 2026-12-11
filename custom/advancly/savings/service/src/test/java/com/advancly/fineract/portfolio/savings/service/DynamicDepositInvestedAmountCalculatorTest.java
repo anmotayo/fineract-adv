@@ -105,6 +105,16 @@ class DynamicDepositInvestedAmountCalculatorTest {
     }
 
     @Test
+    void aWithdrawalLargerThanThePrincipalOnRecordNeverGoesBelowZero() {
+        add(SavingsAccountTransactionType.DEPOSIT, JAN_1, "1000");
+        final SavingsAccountTransaction first = add(SavingsAccountTransactionType.WITHDRAWAL, MAR_1, "1100");
+        final SavingsAccountTransaction topUp = add(SavingsAccountTransactionType.DEPOSIT, APR_1, "200");
+
+        assertThat(invested(first)).isEqualByComparingTo("0");
+        assertThat(invested(topUp)).isEqualByComparingTo("200");
+    }
+
+    @Test
     void aPrincipalWithdrawalIsPrincipalEvenWhileTheAccountHoldsInterest() {
         add(SavingsAccountTransactionType.DEPOSIT, JAN_1, "100000");
         add(SavingsAccountTransactionType.INTEREST_POSTING, MAR_1, "300");

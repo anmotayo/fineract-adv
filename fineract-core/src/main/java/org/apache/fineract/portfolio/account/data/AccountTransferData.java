@@ -40,6 +40,11 @@ public final class AccountTransferData implements Serializable {
     private final BigDecimal transferAmount;
     private final LocalDate transferDate;
     private final String transferDescription;
+    /**
+     * Account transfer type id (m_account_transfer_details.transfer_type, e.g. 4 = interest transfer); null when
+     * unknown.
+     */
+    private final Integer transferType;
     private final OfficeData fromOffice;
     private final ClientData fromClient;
     private final EnumOptionData fromAccountType;
@@ -78,7 +83,7 @@ public final class AccountTransferData implements Serializable {
         final String transferDescription = null;
         final Boolean reversed = null;
         return new AccountTransferData(id, reversed, fromOffice, fromClient, fromAccountType, fromAccount, currency, transferAmount,
-                transferDate, transferDescription, toOffice, toClient, toAccountType, toAccount, fromOfficeOptions, fromClientOptions,
+                transferDate, transferDescription, null, toOffice, toClient, toAccountType, toAccount, fromOfficeOptions, fromClientOptions,
                 fromAccountTypeOptions, fromAccountOptions, toOfficeOptions, toClientOptions, toAccountTypeOptions, toAccountOptions);
     }
 
@@ -88,24 +93,29 @@ public final class AccountTransferData implements Serializable {
             final PortfolioAccountData fromAccount, final EnumOptionData toAccountType, final PortfolioAccountData toAccount) {
 
         return new AccountTransferData(id, reversed, fromOffice, fromClient, fromAccountType, fromAccount, currency, transferAmount,
-                transferDate, transferDescription, toOffice, toClient, toAccountType, toAccount, null, null, null, null, null, null, null,
-                null);
+                transferDate, transferDescription, null, toOffice, toClient, toAccountType, toAccount, null, null, null, null, null, null,
+                null, null);
     }
 
     public static AccountTransferData transferBasicDetails(final Long id, final CurrencyData currency, final BigDecimal transferAmount,
             final LocalDate transferDate, final String description, final Boolean reversed) {
+        return transferBasicDetails(id, currency, transferAmount, transferDate, description, reversed, null);
+    }
+
+    public static AccountTransferData transferBasicDetails(final Long id, final CurrencyData currency, final BigDecimal transferAmount,
+            final LocalDate transferDate, final String description, final Boolean reversed, final Integer transferType) {
 
         final EnumOptionData fromAccountType = null;
         final EnumOptionData toAccountType = null;
 
         return new AccountTransferData(id, reversed, null, null, fromAccountType, null, currency, transferAmount, transferDate, description,
-                null, null, toAccountType, null, null, null, null, null, null, null, null, null);
+                transferType, null, null, toAccountType, null, null, null, null, null, null, null, null, null);
     }
 
     private AccountTransferData(final Long id, final Boolean reversed, final OfficeData fromOffice, final ClientData fromClient,
             final EnumOptionData fromAccountType, final PortfolioAccountData fromAccount, final CurrencyData currency,
-            final BigDecimal transferAmount, final LocalDate transferDate, final String transferDescription, final OfficeData toOffice,
-            final ClientData toClient, final EnumOptionData toAccountType, final PortfolioAccountData toAccount,
+            final BigDecimal transferAmount, final LocalDate transferDate, final String transferDescription, final Integer transferType,
+            final OfficeData toOffice, final ClientData toClient, final EnumOptionData toAccountType, final PortfolioAccountData toAccount,
             final Collection<OfficeData> fromOfficeOptions, final Collection<ClientData> fromClientOptions,
             final Collection<EnumOptionData> fromAccountTypeOptions, final Collection<PortfolioAccountData> fromAccountOptions,
             final Collection<OfficeData> toOfficeOptions, final Collection<ClientData> toClientOptions,
@@ -125,6 +135,7 @@ public final class AccountTransferData implements Serializable {
         this.transferAmount = transferAmount;
         this.transferDate = transferDate;
         this.transferDescription = transferDescription;
+        this.transferType = transferType;
 
         this.fromOfficeOptions = fromOfficeOptions;
         this.fromClientOptions = fromClientOptions;

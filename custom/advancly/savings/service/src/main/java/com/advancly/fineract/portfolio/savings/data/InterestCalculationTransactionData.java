@@ -39,11 +39,13 @@ public class InterestCalculationTransactionData implements Serializable {
     private final CurrencyData currency;
     private final Long accountTransferId;
     private final Long accountTransferTransactionId;
+    private final Integer accountTransferType;
+    private final String accountTransferDescription;
 
     public InterestCalculationTransactionData(final Long id, final SavingsAccountTransactionEnumData transactionType, final LocalDate date,
             final BigDecimal amount, final BigDecimal runningBalance, final boolean reversed, final boolean simulated,
             final OffsetDateTime createdOnUtc, final CurrencyData currency, final Long accountTransferId,
-            final Long accountTransferTransactionId) {
+            final Long accountTransferTransactionId, final Integer accountTransferType, final String accountTransferDescription) {
         this.id = id;
         this.transactionType = transactionType;
         this.date = date;
@@ -55,6 +57,8 @@ public class InterestCalculationTransactionData implements Serializable {
         this.currency = currency;
         this.accountTransferId = accountTransferId;
         this.accountTransferTransactionId = accountTransferTransactionId;
+        this.accountTransferType = accountTransferType;
+        this.accountTransferDescription = accountTransferDescription;
     }
 
     public Long id() {
@@ -93,6 +97,16 @@ public class InterestCalculationTransactionData implements Serializable {
     /** The {@code m_account_transfer_transaction} id, else {@code null}. */
     public Long accountTransferTransactionId() {
         return this.accountTransferTransactionId;
+    }
+
+    /** The {@code m_account_transfer_details.transfer_type} id (4 = interest transfer), else {@code null}. */
+    public Integer accountTransferType() {
+        return this.accountTransferType;
+    }
+
+    /** The description of the {@code m_account_transfer_transaction}, else {@code null}. */
+    public String accountTransferDescription() {
+        return this.accountTransferDescription;
     }
 
     public boolean isReversed() {

@@ -1115,6 +1115,8 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
         public static final String FROM_TRANSFER_AMOUNT = "fromTransferAmount";
         public static final String FROM_TRANSFER_REVERSED = "fromTransferReversed";
         public static final String FROM_TRANSFER_DESCRIPTION = "fromTransferDescription";
+        public static final String FROM_TRANSFER_TYPE = "fromTransferType";
+        public static final String TO_TRANSFER_TYPE = "toTransferType";
         public static final String TO_TRANSFER_DATE = "toTransferDate";
         public static final String TO_TRANSFER_AMOUNT = "toTransferAmount";
         public static final String TO_TRANSFER_REVERSED = "toTransferReversed";
@@ -1140,10 +1142,10 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             sqlBuilder.append("tr.created_on_utc as createdOnUtc,");
             sqlBuilder.append("fromtran.id as fromTransferId, fromtran.is_reversed as fromTransferReversed,");
             sqlBuilder.append("fromtran.transaction_date as fromTransferDate, fromtran.amount as fromTransferAmount,");
-            sqlBuilder.append("fromtran.description as fromTransferDescription,");
+            sqlBuilder.append("fromtran.description as fromTransferDescription, fromtd.transfer_type as fromTransferType,");
             sqlBuilder.append("totran.id as toTransferId, totran.is_reversed as toTransferReversed,");
             sqlBuilder.append("totran.transaction_date as toTransferDate, totran.amount as toTransferAmount,");
-            sqlBuilder.append("totran.description as toTransferDescription,");
+            sqlBuilder.append("totran.description as toTransferDescription, totd.transfer_type as toTransferType,");
             sqlBuilder.append("sa.id as savingsId, sa.account_no as accountNo,");
             sqlBuilder.append(" au.username as submittedByUsername, ");
             sqlBuilder.append("pd.payment_type_id as paymentType,pd.account_number as accountNumber,pd.check_number as checkNumber, ");
@@ -1161,6 +1163,8 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             sqlBuilder.append("join m_currency curr on curr.code = sa.currency_code ");
             sqlBuilder.append("left join m_account_transfer_transaction fromtran on fromtran.from_savings_transaction_id = tr.id ");
             sqlBuilder.append("left join m_account_transfer_transaction totran on totran.to_savings_transaction_id = tr.id ");
+            sqlBuilder.append("left join m_account_transfer_details fromtd on fromtd.id = fromtran.account_transfer_details_id ");
+            sqlBuilder.append("left join m_account_transfer_details totd on totd.id = totran.account_transfer_details_id ");
             sqlBuilder.append("left join m_payment_detail pd on tr.payment_detail_id = pd.id ");
             sqlBuilder.append("left join m_payment_type pt on pd.payment_type_id = pt.id ");
             sqlBuilder.append("left join m_appuser au on au.id = tr." + CREATED_BY_DB_FIELD + " ");
@@ -1224,16 +1228,20 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
                 final boolean fromTransferReversed = rs.getBoolean(FROM_TRANSFER_REVERSED);
                 final String fromTransferDescription = rs.getString(FROM_TRANSFER_DESCRIPTION);
 
+                final Integer fromTransferType = JdbcSupport.getInteger(rs, FROM_TRANSFER_TYPE);
+
                 transfer = AccountTransferData.transferBasicDetails(fromTransferId, currency, fromTransferAmount, fromTransferDate,
-                        fromTransferDescription, fromTransferReversed);
+                        fromTransferDescription, fromTransferReversed, fromTransferType);
             } else if (toTransferId != null) {
                 final LocalDate toTransferDate = JdbcSupport.getLocalDate(rs, TO_TRANSFER_DATE);
                 final BigDecimal toTransferAmount = JdbcSupport.getBigDecimalDefaultToZeroIfNull(rs, TO_TRANSFER_AMOUNT);
                 final boolean toTransferReversed = rs.getBoolean(TO_TRANSFER_REVERSED);
                 final String toTransferDescription = rs.getString(TO_TRANSFER_DESCRIPTION);
 
+                final Integer toTransferType = JdbcSupport.getInteger(rs, TO_TRANSFER_TYPE);
+
                 transfer = AccountTransferData.transferBasicDetails(toTransferId, currency, toTransferAmount, toTransferDate,
-                        toTransferDescription, toTransferReversed);
+                        toTransferDescription, toTransferReversed, toTransferType);
             }
             final boolean postInterestAsOn = false;
             final String submittedByUsername = rs.getString(SUBMITTED_BY_USERNAME);

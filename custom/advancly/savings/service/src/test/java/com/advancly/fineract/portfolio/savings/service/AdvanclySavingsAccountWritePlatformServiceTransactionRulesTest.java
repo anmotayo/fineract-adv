@@ -35,6 +35,8 @@ import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountSummaryTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTransactionTestBuilder;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -107,6 +109,7 @@ class AdvanclySavingsAccountWritePlatformServiceTransactionRulesTest {
     @Mock
     private ConfigurationDomainService configurationDomainService;
 
+    private final SavingsTransactionDetailsService transactionDetailsService = Mockito.mock(SavingsTransactionDetailsService.class);
     private AdvanclySavingsAccountWritePlatformService service;
     private FromJsonHelper fromJsonHelper;
     private SavingsAccount account;
@@ -119,7 +122,7 @@ class AdvanclySavingsAccountWritePlatformServiceTransactionRulesTest {
                 this.assembler, this.domainService, this.advanclyTransactionRepository, this.paymentDetailWritePlatformService,
                 this.noteRepository, this.gsimRepository, this.delegate, new BulkTransactionDataValidator(this.fromJsonHelper),
                 this.fromJsonHelper, this.paymentTypeRepositoryWrapper, this.paymentDetailRepository, this.interestChargeApplicationService,
-                this.productToGLAccountMappingRepository, this.configurationDomainService);
+                this.productToGLAccountMappingRepository, this.configurationDomainService, this.transactionDetailsService);
         this.account = new SavingsAccountTestBuilder().withId(SAVINGS_ID).withSummary(new SavingsAccountSummaryTestBuilder()
                 .withAccountBalance(BigDecimal.valueOf(5000)).withRunningBalanceOnPivotDate(BigDecimal.valueOf(5000)).build()).build();
     }
@@ -139,6 +142,7 @@ class AdvanclySavingsAccountWritePlatformServiceTransactionRulesTest {
         assertThat(result).isSameAs(delegateResult);
         verify(this.domainService, never()).handleWithdrawalOptimized(any(), any(), any(), any(), anyBoolean(), any(), any(), any(),
                 anyBoolean());
+        verify(this.transactionDetailsService).saveForTransaction(999L, null);
     }
 
     // The early-withdrawal interest charge is applied after the withdrawal, so the append path can still serve it.
@@ -158,6 +162,7 @@ class AdvanclySavingsAccountWritePlatformServiceTransactionRulesTest {
 
         assertThat(result.getResourceId()).isEqualTo(301L);
         verify(this.delegate, never()).withdrawal(any(), any());
+        verify(this.transactionDetailsService).saveForTransaction(301L, null);
     }
 
     @Test
@@ -330,6 +335,51 @@ class AdvanclySavingsAccountWritePlatformServiceTransactionRulesTest {
 
         verify(this.delegate, Mockito.times(2)).deposit(any(), any());
         verify(this.domainService, never()).handleDepositOptimized(any(), any(), any(), any(), any(), any(), any(), anyBoolean());
+    }
+
+    // ---- transaction details ----
+
+    @Test
+    void aDepositSavesItsDetailsWithCoresTransactionAfterPostingIt() {
+        stubAssembledWithLastTransactionOn(DAY.plusDays(1));
+        final JsonCommand command = command(DAY, 1000);
+        final SavingsTransactionDetailsData details = SavingsTransactionDetailsData.builder().externalReferenceNumber("REF-1").build();
+        when(this.transactionDetailsService.extract(command)).thenReturn(details);
+        when(this.delegate.deposit(SAVINGS_ID, command)).thenReturn(new CommandProcessingResultBuilder().withEntityId(999L).build());
+
+        this.service.deposit(SAVINGS_ID, command);
+
+        final org.mockito.InOrder order = Mockito.inOrder(this.transactionDetailsService, this.delegate);
+        order.verify(this.transactionDetailsService).extract(command);
+        order.verify(this.delegate).deposit(SAVINGS_ID, command);
+        order.verify(this.transactionDetailsService).saveForTransaction(999L, details);
+    }
+
+    @Test
+    void invalidDetailsStopADepositBeforeAnythingIsPosted() {
+        final JsonCommand command = command(DAY, 1000);
+        when(this.transactionDetailsService.extract(command))
+                .thenThrow(new org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException(List.of()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.service.deposit(SAVINGS_ID, command))
+                .isInstanceOf(org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException.class);
+
+        verify(this.delegate, never()).deposit(any(), any());
+        verify(this.domainService, never()).handleDepositOptimized(any(), any(), any(), any(), any(), any(), any(), anyBoolean());
+        verify(this.transactionDetailsService, never()).saveForTransaction(any(), any());
+    }
+
+    @Test
+    void invalidDetailsStopAWithdrawalBeforeAnythingIsPosted() {
+        final JsonCommand command = command(DAY, 1000);
+        when(this.transactionDetailsService.extract(command))
+                .thenThrow(new org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException(List.of()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> this.service.withdrawal(SAVINGS_ID, command))
+                .isInstanceOf(org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException.class);
+
+        verify(this.assembler, never()).assembleForAppendPath(any());
+        verify(this.delegate, never()).withdrawal(any(), any());
     }
 
     // ---- helpers ----

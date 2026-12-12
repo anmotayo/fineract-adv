@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.1.xsd">
+
+    <!-- Replaces the transaction_details datatable. Column names and sizes match it so legacy rows copy across unchanged. -->
+    <changeSet author="advancly" id="1">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="cu_savings_transaction_details"/>
+            </not>
+        </preConditions>
+        <createTable tableName="cu_savings_transaction_details">
+            <column name="savings_transaction_id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_cu_savings_transaction_details"/>
+            </column>
+            <column name="ExternalReferenceNumber" type="VARCHAR(50)"/>
+            <column name="SessionId" type="VARCHAR(50)"/>
+            <column name="SenderAccountName" type="VARCHAR(70)"/>
+            <column name="SenderAccountNumber" type="VARCHAR(15)"/>
+            <column name="SenderBankCode" type="VARCHAR(10)"/>
+            <column name="SenderBankName" type="VARCHAR(60)"/>
+            <column name="RecipientAccountName" type="VARCHAR(70)"/>
+            <column name="RecipientAccountNumber" type="VARCHAR(15)"/>
+            <column name="RecipientBankCode" type="VARCHAR(10)"/>
+            <column name="RecipientBankName" type="VARCHAR(50)"/>
+            <column name="FeeCharge" type="DECIMAL(19, 6)"/>
+            <column name="TransactionStatus" type="VARCHAR(10)"/>
+            <column name="TransactionType" type="VARCHAR(10)"/>
+            <column name="ResponseCode" type="VARCHAR(6)"/>
+            <column name="ChannelCode" type="INT"/>
+            <column name="ResponseMessage" type="VARCHAR(100)"/>
+            <column name="AggregatorId" type="INT"/>
+            <column name="PartnerCode" type="VARCHAR(15)"/>
+            <column name="SecondaryBeneficiaryAccountName" type="VARCHAR(150)"/>
+            <column name="SecondaryBeneficiaryAccountNumber" type="VARCHAR(20)"/>
+            <column name="TransferCategory" type="VARCHAR(150)"/>
+            <column name="ApprovalReference" type="VARCHAR(50)"/>
+            <column name="DocumentPath" type="VARCHAR(500)"/>
+            <column name="created_at" type="DATETIME"/>
+            <column name="updated_at" type="DATETIME"/>
+        </createTable>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_ExternalReferenceNumber">
+            <column name="ExternalReferenceNumber"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_SessionId">
+            <column name="SessionId"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_SenderAccountNumber">
+            <column name="SenderAccountNumber"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_RecipientAccountNumber">
+            <column name="RecipientAccountNumber"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_TransactionStatus">
+            <column name="TransactionStatus"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_TransactionType">
+            <column name="TransactionType"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_ResponseCode">
+            <column name="ResponseCode"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_AggregatorId">
+            <column name="AggregatorId"/>
+        </createIndex>
+        <createIndex tableName="cu_savings_transaction_details" indexName="idx_cu_savings_transaction_details_PartnerCode">
+            <column name="PartnerCode"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="cu_savings_transaction_details"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="advancly" id="2" context="mysql">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="cu_savings_transaction_details"/>
+                <sqlCheck expectedResult="0">
+                    SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE
+                     WHERE TABLE_SCHEMA = DATABASE()
+                       AND TABLE_NAME = 'cu_savings_transaction_details'
+                       AND CONSTRAINT_NAME = 'fk_cu_savings_transaction_details_savings_transaction_id'
+                </sqlCheck>
+            </and>
+        </preConditions>
+        <addForeignKeyConstraint baseColumnNames="savings_transaction_id" baseTableName="cu_savings_transaction_details"
+                                 constraintName="fk_cu_savings_transaction_details_savings_transaction_id" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 referencedColumnNames="id" referencedTableName="m_savings_account_transaction"/>
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="cu_savings_transaction_details"
+                                      constraintName="fk_cu_savings_transaction_details_savings_transaction_id"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

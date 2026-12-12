@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.1.xsd">
+
+    <!-- Copies legacy rows that are not in the new table yet, so it can run again after core banking switches over. -->
+
+    <changeSet author="advancly" id="1" context="mysql">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="transaction_details"/>
+                <tableExists tableName="cu_savings_transaction_details"/>
+            </and>
+        </preConditions>
+        <sql>
+            INSERT INTO cu_savings_transaction_details (
+                savings_transaction_id, ExternalReferenceNumber, SessionId, SenderAccountName, SenderAccountNumber,
+                SenderBankCode, SenderBankName, RecipientAccountName, RecipientAccountNumber, RecipientBankCode,
+                RecipientBankName, FeeCharge, TransactionStatus, TransactionType, ResponseCode, ChannelCode,
+                ResponseMessage, AggregatorId, PartnerCode, SecondaryBeneficiaryAccountName,
+                SecondaryBeneficiaryAccountNumber, created_at, updated_at)
+            SELECT td.savings_transaction_id, td.ExternalReferenceNumber, td.SessionId, td.SenderAccountName, td.SenderAccountNumber,
+                   td.SenderBankCode, td.SenderBankName, td.RecipientAccountName, td.RecipientAccountNumber, td.RecipientBankCode,
+                   td.RecipientBankName, td.FeeCharge, td.TransactionStatus, td.TransactionType, td.ResponseCode, td.ChannelCode,
+                   td.ResponseMessage, td.AggregatorId, td.PartnerCode, td.SecondaryBeneficiaryAccountName,
+                   td.SecondaryBeneficiaryAccountNumber, td.created_at, td.updated_at
+              FROM transaction_details td
+             WHERE NOT EXISTS (SELECT 1 FROM cu_savings_transaction_details cu
+                                WHERE cu.savings_transaction_id = td.savings_transaction_id)
+        </sql>
+        <rollback/>
+    </changeSet>
+</databaseChangeLog>

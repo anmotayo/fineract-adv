@@ -48,6 +48,8 @@ import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountSummaryTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTransactionTestBuilder;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import java.lang.reflect.Constructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -131,6 +133,7 @@ class AdvanclyAccountTransfersWritePlatformServiceTest {
     @Mock
     private AdvanclySavingsAccountLockRepository savingsAccountLockRepository;
 
+    private final SavingsTransactionDetailsService transactionDetailsService = Mockito.mock(SavingsTransactionDetailsService.class);
     private AdvanclyAccountTransfersWritePlatformService service;
 
     @BeforeEach
@@ -141,7 +144,7 @@ class AdvanclyAccountTransfersWritePlatformServiceTest {
                 loanAccountDomainService, accountTransferDetailRepository, loanReadPlatformService, gsimRepository,
                 configurationDomainService, externalIdFactory, transactionRepository, coreDomainService,
                 coreAccountTransfersWritePlatformService, interestChargeApplicationService, dynamicDepositRateHistoryService,
-                savingsAccountLockRepository);
+                savingsAccountLockRepository, transactionDetailsService);
     }
 
     @Test
@@ -176,12 +179,33 @@ class AdvanclyAccountTransfersWritePlatformServiceTest {
         when(accountTransferAssembler.assembleSavingsToSavingsTransfer(command, fromAccount, toAccount, withdrawal, deposit))
                 .thenReturn(transferDetails);
 
+        SavingsTransactionDetailsData details = SavingsTransactionDetailsData.builder().externalReferenceNumber("REF-1").build();
+        when(transactionDetailsService.extract(command)).thenReturn(details);
+
         CommandProcessingResult result = service.create(command);
 
         assertThat(result.getResourceId()).isEqualTo(99L);
         verify(savingsAccountAssembler).assembleForAppendPath(fromSavingsId);
         verify(savingsAccountAssembler).assembleForAppendPath(toSavingsId);
-        verify(accountTransferDetailRepository).saveAndFlush(transferDetails);
+        org.mockito.InOrder order = Mockito.inOrder(transactionDetailsService, accountTransferDetailRepository);
+        order.verify(transactionDetailsService).extract(command);
+        order.verify(accountTransferDetailRepository).saveAndFlush(transferDetails);
+        order.verify(transactionDetailsService).saveForTransfer(99L, details);
+    }
+
+    @Test
+    void createWithInvalidTransactionDetailsPostsNothing() {
+        JsonCommand command = Mockito.mock(JsonCommand.class);
+        when(transactionDetailsService.extract(command))
+                .thenThrow(new org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException(java.util.List.of()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.create(command))
+                .isInstanceOf(org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException.class);
+
+        verify(savingsAccountLockRepository, never()).findByIdForUpdate(any());
+        verify(savingsAccountDomainService, never()).handleWithdrawalOptimized(any(), any(), any(), any(), anyBoolean(), any(), any(),
+                any(), anyBoolean());
+        verify(accountTransferDetailRepository, never()).saveAndFlush(any());
     }
 
     // Opposite transfers must lock both accounts in id order before loading them, or they deadlock.
@@ -875,6 +899,7 @@ class AdvanclyAccountTransfersWritePlatformServiceTest {
         CommandProcessingResult result = service.create(command);
 
         assertThat(result.getResourceId()).isEqualTo(88L);
+        verify(transactionDetailsService).saveForTransfer(88L, null);
         verify(savingsAccountDomainService).handleWithdrawalOptimized(eq(fromAccount), eq(transferDate), eq(amount), isNull(), eq(false),
                 any(Money.class), eq(fromAccount.getCurrency()), eq(fromLastTxn), eq(true));
         verify(accountTransferDetailRepository).saveAndFlush(transferDetails);
@@ -915,6 +940,7 @@ class AdvanclyAccountTransfersWritePlatformServiceTest {
         CommandProcessingResult result = service.create(command);
 
         assertThat(result.getResourceId()).isEqualTo(77L);
+        verify(transactionDetailsService).saveForTransfer(77L, null);
         verify(savingsAccountDomainService).handleDepositOptimized(eq(toAccount), eq(transferDate), eq(amount), isNull(), any(Money.class),
                 eq(toAccount.getCurrency()), eq(toLastTxn), eq(true));
         verify(accountTransferDetailRepository).saveAndFlush(transferDetails);

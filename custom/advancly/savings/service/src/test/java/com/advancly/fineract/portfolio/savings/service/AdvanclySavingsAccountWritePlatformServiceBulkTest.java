@@ -30,6 +30,7 @@ import com.advancly.fineract.portfolio.savings.domain.AssembledSavingsAccount;
 import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTransactionTestBuilder;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -107,7 +108,7 @@ class AdvanclySavingsAccountWritePlatformServiceBulkTest {
                 advanclyTransactionRepository, paymentDetailWritePlatformService, noteRepository, gsimRepository, delegate, bulkValidator,
                 fromJsonHelper, paymentTypeRepositoryWrapper, paymentDetailRepository, interestChargeApplicationService,
                 productToGLAccountMappingRepository, configurationDomainService,
-                org.mockito.Mockito.mock(com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService.class));
+                org.mockito.Mockito.mock(SavingsTransactionDetailsService.class));
     }
 
     @Test

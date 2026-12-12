@@ -36,6 +36,7 @@ import com.advancly.fineract.portfolio.savings.testutil.MoneyHelperInitializer;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountSummaryTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTestBuilder;
 import com.advancly.fineract.portfolio.savings.testutil.SavingsAccountTransactionTestBuilder;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import java.lang.reflect.Constructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -114,7 +115,7 @@ class AdvanclySavingsAccountWritePlatformServiceWithdrawalLockTest {
                 advanclyTransactionRepository, paymentDetailWritePlatformService, noteRepository, gsimRepository, delegate, bulkValidator,
                 fromJsonHelper, paymentTypeRepositoryWrapper, paymentDetailRepository, interestChargeApplicationService,
                 productToGLAccountMappingRepository, configurationDomainService,
-                org.mockito.Mockito.mock(com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService.class));
+                org.mockito.Mockito.mock(SavingsTransactionDetailsService.class));
     }
 
     @Test

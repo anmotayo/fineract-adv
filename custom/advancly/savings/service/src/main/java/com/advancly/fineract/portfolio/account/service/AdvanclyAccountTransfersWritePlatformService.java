@@ -29,7 +29,6 @@ import static org.apache.fineract.portfolio.account.AccountDetailConstants.toAcc
 import static org.apache.fineract.portfolio.account.api.AccountTransfersApiConstants.transferAmountParamName;
 import static org.apache.fineract.portfolio.account.api.AccountTransfersApiConstants.transferDateParamName;
 
-import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountAssembler;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountLockRepository;
 import com.advancly.fineract.portfolio.savings.domain.AdvanclySavingsAccountTransactionRepository;
@@ -38,8 +37,9 @@ import com.advancly.fineract.portfolio.savings.domain.DynamicDepositAccount;
 import com.advancly.fineract.portfolio.savings.service.AdvanclyInterestChargeApplicationService;
 import com.advancly.fineract.portfolio.savings.service.AdvanclySavingsAccountDomainService;
 import com.advancly.fineract.portfolio.savings.service.DynamicDepositRateHistoryService;
-import com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService;
 import com.advancly.fineract.portfolio.savings.service.SavingsTransactionRules;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;

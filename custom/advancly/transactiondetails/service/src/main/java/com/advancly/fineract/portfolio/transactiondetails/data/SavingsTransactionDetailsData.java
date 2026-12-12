@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package com.advancly.fineract.portfolio.savings.data;
+package com.advancly.fineract.portfolio.transactiondetails.data;
 
 import java.math.BigDecimal;
 import lombok.Builder;

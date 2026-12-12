@@ -16,9 +16,9 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package com.advancly.fineract.portfolio.savings.validator;
+package com.advancly.fineract.portfolio.transactiondetails.validator;
 
-import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;

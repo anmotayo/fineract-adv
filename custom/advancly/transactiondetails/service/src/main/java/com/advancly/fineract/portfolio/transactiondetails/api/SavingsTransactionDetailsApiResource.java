@@ -16,10 +16,10 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package com.advancly.fineract.portfolio.savings.api;
+package com.advancly.fineract.portfolio.transactiondetails.api;
 
-import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
-import com.advancly.fineract.portfolio.savings.service.SavingsTransactionDetailsService;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.service.SavingsTransactionDetailsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;

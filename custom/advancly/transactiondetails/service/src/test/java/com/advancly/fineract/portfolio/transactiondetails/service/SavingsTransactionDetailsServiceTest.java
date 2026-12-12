@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package com.advancly.fineract.portfolio.savings.service;
+package com.advancly.fineract.portfolio.transactiondetails.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,8 +29,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
-import com.advancly.fineract.portfolio.savings.validator.SavingsTransactionDetailsDataValidator;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.validator.SavingsTransactionDetailsDataValidator;
 import java.math.BigDecimal;
 import java.util.List;
 import org.apache.fineract.infrastructure.core.service.database.DatabaseSpecificSQLGenerator;

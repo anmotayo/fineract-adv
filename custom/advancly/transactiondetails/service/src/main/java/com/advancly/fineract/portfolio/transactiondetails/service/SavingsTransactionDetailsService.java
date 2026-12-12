@@ -16,10 +16,10 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package com.advancly.fineract.portfolio.savings.service;
+package com.advancly.fineract.portfolio.transactiondetails.service;
 
-import com.advancly.fineract.portfolio.savings.data.SavingsTransactionDetailsData;
-import com.advancly.fineract.portfolio.savings.validator.SavingsTransactionDetailsDataValidator;
+import com.advancly.fineract.portfolio.transactiondetails.data.SavingsTransactionDetailsData;
+import com.advancly.fineract.portfolio.transactiondetails.validator.SavingsTransactionDetailsDataValidator;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;

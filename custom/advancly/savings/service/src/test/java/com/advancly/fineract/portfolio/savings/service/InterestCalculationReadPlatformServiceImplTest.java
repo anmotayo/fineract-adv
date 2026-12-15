@@ -268,6 +268,39 @@ class InterestCalculationReadPlatformServiceImplTest {
     }
 
     @Test
+    void transferWithNullTransferTypeDoesNotFailTheSimulation() {
+        final SavingsAccount account = plainSavingsAccount();
+        final SavingsAccountTransaction transferLeg = mock(SavingsAccountTransaction.class);
+        lenient().when(transferLeg.getId()).thenReturn(77L);
+        lenient().when(transferLeg.getTransactionType()).thenReturn(SavingsAccountTransactionType.DEPOSIT);
+        lenient().when(transferLeg.getTransactionDate()).thenReturn(LocalDate.of(2026, 1, 5));
+        lenient().when(transferLeg.getAmount(CURRENCY))
+                .thenReturn(org.apache.fineract.organisation.monetary.domain.Money.of(CURRENCY, new BigDecimal("100")));
+        lenient().when(transferLeg.getRunningBalance()).thenReturn(new BigDecimal("100"));
+        lenient().when(transferLeg.getCreatedDate()).thenReturn(java.util.Optional.empty());
+        when(account.getTransactions()).thenReturn(List.of(transferLeg));
+
+        final AccountTransferDetails details = mock(AccountTransferDetails.class);
+        when(details.getId()).thenReturn(900L);
+        // Same failure as a NULL transfer_type row: AccountTransferType.fromInt(null) unboxes.
+        when(details.transferType()).thenThrow(new NullPointerException("statusValue is null"));
+        final AccountTransferTransaction transfer = mock(AccountTransferTransaction.class);
+        when(transfer.getId()).thenReturn(910L);
+        when(transfer.getDescription()).thenReturn("legacy transfer");
+        when(transfer.accountTransferDetails()).thenReturn(details);
+        when(transfer.getToSavingsTransaction()).thenReturn(transferLeg);
+        when(this.accountTransferRepository.findBySavingsTransactionIds(List.of(77L))).thenReturn(List.of(transfer));
+
+        final InterestCalculationData result = this.service.calculate(ACCOUNT_ID, null, null);
+
+        final InterestCalculationTransactionData row = List.copyOf(result.transactions()).get(0);
+        assertThat(row.accountTransferId()).isEqualTo(900L);
+        assertThat(row.accountTransferTransactionId()).isEqualTo(910L);
+        assertThat(row.accountTransferType()).isNull();
+        assertThat(row.accountTransferDescription()).isEqualTo("legacy transfer");
+    }
+
+    @Test
     void noSimulatedTransactionIsAddedWhenNeitherAmountIsSupplied() {
         final SavingsAccount account = plainSavingsAccount();
 

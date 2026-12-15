@@ -156,8 +156,13 @@ public class InterestCalculationReadPlatformServiceImpl implements InterestCalcu
         if (transfer == null || transfer.accountTransferDetails() == null) {
             return null;
         }
-        final AccountTransferType type = transfer.accountTransferDetails().transferType();
-        return type == null ? null : type.getValue();
+        try {
+            final AccountTransferType type = transfer.accountTransferDetails().transferType();
+            return type == null ? null : type.getValue();
+        } catch (final NullPointerException e) {
+            // Legacy rows with a NULL transfer_type: AccountTransferType.fromInt unboxes it.
+            return null;
+        }
     }
 
     private Map<Long, AccountTransferTransaction> transfersBySavingsTransactionId(final SavingsAccount account) {
